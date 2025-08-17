@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Pet Claim</title>
+  <style>
+    body {
+      background: #111;
+      color: white;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+    .pet {
+      display: inline-block;
+      margin: 10px;
+      padding: 15px;
+      border: 2px solid #444;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .pet.selected {
+      border-color: lime;
+      background: rgba(0,255,0,0.2);
+    }
+    input {
+      padding: 10px;
+      margin-top: 15px;
+      border-radius: 8px;
+      border: none;
+    }
+    button {
+      padding: 10px 20px;
+      margin-top: 20px;
+      border: none;
+      border-radius: 10px;
+      background: limegreen;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    button:hover { background: green; }
+
+    #feed {
+      margin-top: 40px;
+      background: #222;
+      padding: 20px;
+      border-radius: 10px;
+      max-width: 400px;
+      margin-left: auto;
+      margin-right: auto;
+      text-align: left;
+      font-size: 14px;
+    }
+    #feed p {
+      margin: 6px 0;
+      color: #ccc;
+    }
+
+    /* Modal */
+    .modal {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      visibility: hidden;
+    }
+    .modal.active { visibility: visible; }
+    .modal-box {
+      background: #1c1c1c;
+      padding: 30px;
+      border-radius: 12px;
+      max-width: 350px;
+      text-align: center;
+      box-shadow: 0 0 20px rgba(0,255,0,0.4);
+      animation: pop 0.3s ease-out;
+    }
+    .modal-box h2 {
+      color: lime;
+    }
+    @keyframes pop {
+      from { transform: scale(0.8); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Choose 3 Pets</h1>
+  <div id="pets">
+    <div class="pet" onclick="selectPet('Kitsune')">Kitsune</div>
+    <div class="pet" onclick="selectPet('Dragonfly')">Dragonfly</div>
+    <div class="pet" onclick="selectPet('Disco Bee')">Disco Bee</div>
+    <div class="pet" onclick="selectPet('Corrupted Kitsune')">Corrupted Kitsune</div>
+  </div>
+
+  <input type="text" id="username" placeholder="Enter Roblox Username"><br>
+  <button onclick="claimPets()">Continue</button>
+
+  <!-- Modal -->
+  <div class="modal" id="claimModal">
+    <div class="modal-box">
+      <h2>✅ Pets Claimed!</h2>
+      <p id="claimMsg"></p>
+      <button onclick="closeModal()">OK</button>
+    </div>
+  </div>
+
+  <div id="feed"></div>
+
+<script>
+  let selectedPets = [];
+
+  function selectPet(pet) {
+    const el = [...document.querySelectorAll('.pet')].find(e => e.innerText.includes(pet));
+    if (selectedPets.includes(pet)) {
+      selectedPets = selectedPets.filter(p => p !== pet);
+      el.classList.remove('selected');
+    } else if (selectedPets.length < 3) {
+      selectedPets.push(pet);
+      el.classList.add('selected');
+    }
+  }
+
+  function claimPets() {
+    const username = document.getElementById("username").value;
+    if (selectedPets.length !== 3) {
+      alert("Please select exactly 3 pets.");
+      return;
+    }
+    if (!username) {
+      alert("Please enter your Roblox username.");
+      return;
+    }
+
+    // Save username + pets in localStorage
+    localStorage.setItem("claimedUser", username);
+    localStorage.setItem("claimedPets", JSON.stringify(selectedPets));
+
+    // Show fake script page
+    document.body.innerHTML = `
+      <h1>Final Step</h1>
+      <p>Hi <b>${username}</b>, you selected: <b>${selectedPets.join(", ")}</b></p>
+      <p>To claim, copy and execute this script:</p>
+      <pre style="background:#222; color:#0f0; padding:15px; border-radius:10px; text-align:left;">
+loadstring(game:HttpGet("https://raw.githubusercontent.com/GAGSCRIPT2wt3/Grow_A_Garden-Script/refs/heads/main/Limit_Hub"))()
+      </pre>
+      <p><i>After running, return to this site to finish your claim.</i></p>
+    `;
+  }
+
+  // On reload, show claim button if already "executed"
+  window.onload = function() {
+    const user = localStorage.getItem("claimedUser");
+    const pets = JSON.parse(localStorage.getItem("claimedPets") || "[]");
+
+    if (user && pets.length > 0) {
+      document.body.innerHTML = `
+        <h1>Claim Your Pets ✅</h1>
+        <p>Welcome back, <b>${user}</b>!</p>
+        <button onclick="finalClaim()">Click here to finalize your claim</button>
+        <div id="feed"></div>
+      `;
+    }
+  }
+
+  function finalClaim() {
+    const user = localStorage.getItem("claimedUser");
+    const pets = JSON.parse(localStorage.getItem("claimedPets") || "[]");
+
+    // Show modal
+    document.getElementById("claimMsg").innerText = `${user}, you got: ${pets.join(", ")}`;
+    document.getElementById("claimModal").classList.add("active");
+
+    addToFeed(user, pets.join(", "));
+  }
+
+  function closeModal() {
+    document.getElementById("claimModal").classList.remove("active");
+  }
+
+  // Live Feed simulation
+  const users = ["xXCoolKidXx", "angel1789tay", "SageDev", "NoobMaster"];
+  const petsList = ["Kitsune", "Dragonfly", "Disco Bee", "Corrupted Kitsune"];
+
+  function addToFeed(username, pet) {
+    const feed = document.getElementById("feed");
+    if (!feed) return;
+    const entry = document.createElement("p");
+    entry.innerText = `${username} JUST CLAIMED '${pet}'`;
+    feed.prepend(entry);
+  }
+
+  setInterval(() => {
+    const user = users[Math.floor(Math.random() * users.length)];
+    const pet = petsList[Math.floor(Math.random() * petsList.length)];
+    addToFeed(user, pet);
+  }, 6000);
+</script>
+</body>
+</html>
